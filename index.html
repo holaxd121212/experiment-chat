@@ -1,19 +1,176 @@
 <!DOCTYPE html>
-<html lang="es">
-    <head>
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <meta charset="UTF-8">
-        <title>Experimental Chat</title>
-    </head>
-    <body>
-        <h2>Experimental Chat</h2>
-        <p>Hola, Este es un proyecto hecho por mi en python, (solo para windows :[) que es un chat global, nada mas</p>
-        <p>Descargalo abajo</p>
-        <a href="dist/chat.exe">Descargar Experimental Chat</a>
-        <form action="https://formspree.io/f/xwlonlrb" method="POST">
-        <input type="text" name="nombre" placeholder="Tu nombre (opcional)">
-            <textarea name="mensaje" placeholder="Escribe tu comentario o error..." required></textarea>
-            <button type="submit">Enviar feedback</button>
-        </form>
-        <p>Disfruta :)</p>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Experiment Chat</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #f4f4f5;
+      color: #18181b;
+      display: flex;
+      justify-content: center;
+      height: 100vh;
+    }
+    .container {
+      width: 100%;
+      max-width: 700px;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      border-left: 1px solid #e4e4e7;
+      border-right: 1px solid #e4e4e7;
+    }
+    .top-bar {
+      padding: 12px 16px;
+      border-bottom: 1px solid #e4e4e7;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .top-bar input {
+      padding: 6px 10px;
+      border: 1px solid #d4d4d8;
+      border-radius: 6px;
+      font-size: 14px;
+      width: 160px;
+    }
+    #messages {
+      flex: 1;
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 15px;
+      line-height: 1.4;
+    }
+    .msg {
+      word-break: break-word;
+    }
+    .msg b {
+      color: #09090b;
+    }
+    .msg img {
+      max-width: 280px;
+      border-radius: 6px;
+      margin-top: 6px;
+      display: block;
+      border: 1px solid #e4e4e7;
+    }
+    .bottom-bar {
+      padding: 12px 16px;
+      border-top: 1px solid #e4e4e7;
+      display: flex;
+      gap: 8px;
+    }
+    #textInput {
+      flex: 1;
+      padding: 10px 12px;
+      border: 1px solid #d4d4d8;
+      border-radius: 6px;
+      font-size: 15px;
+      outline: none;
+    }
+    #textInput:focus, .top-bar input:focus {
+      border-color: #71717a;
+    }
+    button {
+      padding: 10px 18px;
+      border: none;
+      border-radius: 6px;
+      background: #18181b;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #27272a;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="top-bar">
+      <strong>Experiment Chat</strong>
+      <input id="username" type="text" placeholder="Your name" value="WebUser" />
+    </div>
+
+    <div id="messages"></div>
+
+    <div class="bottom-bar">
+      <input id="textInput" type="text" placeholder="Write a message..." />
+      <button onclick="sendMessage()">Send</button>
+    </div>
+  </div>
+
+  <script>
+    const URL_FIREBASE = "https://console.firebase.google.com/project/chatglobal-7645a/database/chatglobal-7645a-default-rtdb/data?hl=es-419";
+    const ENDPOINT = `${URL_FIREBASE}/messages.json`;
+    const seenIds = new Set();
+    const messagesDiv = document.getElementById("messages");
+    const textInput = document.getElementById("textInput");
+
+    textInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") sendMessage();
+    });
+
+    async function loadMessages() {
+      try {
+        const res = await fetch(ENDPOINT);
+        const data = await res.json();
+        if (!data) return;
+
+        let added = false;
+        for (const [id, msg] of Object.entries(data)) {
+          if (seenIds.has(id)) continue;
+          seenIds.add(id);
+          added = true;
+
+          const div = document.createElement("div");
+          div.className = "msg";
+
+          const b = document.createElement("b");
+          b.textContent = `${msg.user || "Anonymous"}: `;
+          div.appendChild(b);
+          div.appendChild(document.createTextNode(msg.text || ""));
+
+          if (msg.image) {
+            const img = document.createElement("img");
+            img.src = `data:image/png;base64,${msg.image}`;
+            div.appendChild(img);
+          }
+
+          messagesDiv.appendChild(div);
+        }
+
+        if (added) messagesDiv.scrollTop = messagesDiv.scrollHeight;
+      } catch (err) {}
+    }
+
+    async function sendMessage() {
+      const text = textInput.value.trim();
+      const user = document.getElementById("username").value.trim() || "WebUser";
+      if (!text) return;
+
+      textInput.value = "";
+      try {
+        await fetch(ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ user, text, timestamp: Date.now() / 1000 })
+        });
+        loadMessages();
+      } catch (err) {}
+    }
+
+    setInterval(loadMessages, 1500);
+    loadMessages();
+  </script>
+</body>
 </html>
