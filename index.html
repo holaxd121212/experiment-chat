@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Experiment Chat</title>
+</head>
+<body>
+  <div>
+    <b>Experiment Chat</b> |
+    Name: <input id="username" type="text" value="WebUser" />
+  </div>
+  <hr />
+
+  <div id="messages" style="height: 75vh; overflow-y: auto;"></div>
+
+  <hr />
+  <div>
+    <input id="textInput" type="text" placeholder="Message..." style="width: 70%;" />
+    <button onclick="sendMessage()">Send</button>
+  </div>
+
+  <script>
+    const URL_FIREBASE = "https://chatglobal-7645a-default-rtdb.firebaseio.com/";
+    const ENDPOINT = `${URL_FIREBASE}/messages.json`;
+    const seenIds = new Set();
+    const messagesDiv = document.getElementById("messages");
+    const textInput = document.getElementById("textInput");
+
+    textInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") sendMessage();
+    });
+
+    async function loadMessages() {
+      try {
+        const res = await fetch(ENDPOINT);
+        const data = await res.json();
+        if (!data) return;
+
+        let added = false;
+        for (const [id, msg] of Object.entries(data)) {
+          if (seenIds.has(id)) continue;
+          seenIds.add(id);
+          added = true;
+
+          const p = document.createElement("div");
+          const user = msg.user || "Anonymous";
+          const text = msg.text || "";
+
+          const b = document.createElement("b");
+          b.textContent = `${user}: `;
+          p.appendChild(b);
+          p.appendChild(document.createTextNode(text));
+
+          if (msg.image) {
+            const img = document.createElement("img");
+            img.src = `data:image/png;base64,${msg.image}`;
+            img.style.maxWidth = "250px";
+            img.style.display = "block";
+            p.appendChild(img);
+          }
+
+          messagesDiv.appendChild(p);
+        }
+
+        if (added) messagesDiv.scrollTop = messagesDiv.scrollHeight;
+      } catch (err) {}
+    }
+
+    async function sendMessage() {
+      const text = textInput.value.trim();
+      const user = document.getElementById("username").value.trim() || "WebUser";
+      if (!text) return;
+
+      textInput.value = "";
+      try {
+        await fetch(ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ user, text, timestamp: Date.now() / 1000 })
+        });
+        loadMessages();
+      } catch (err) {}
+    }
+
+    setInterval(loadMessages, 1500);
+    loadMessages();
+  </script>
+</body>
+</html>
